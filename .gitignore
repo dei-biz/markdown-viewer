@@ -1,0 +1,5 @@
+test/harness.html
+.claude/
+dist/
+*.zip
+node_modules/
