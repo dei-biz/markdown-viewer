@@ -71,6 +71,23 @@ sequenceDiagram
   E-->>U: Página renderizada
 ```
 
+Un «;» en el texto de un mensaje rompe el diagrama en Mermaid estándar; el visor lo corrige y avisa:
+
+```mermaid
+sequenceDiagram
+  participant A as Cliente
+  participant B as Servidor
+  A->>B: Petición (caché; sin reintentos)
+  Note over A,B: Nota con punto y coma; sigue siendo texto
+  A->>B: Ping; B->>A: Pong
+```
+
+Los «;» como separador siguen funcionando sin cambios:
+
+```mermaid
+graph LR; A[Inicio]-->B[Medio]; B-->C[Fin];
+```
+
 ```mermaid
 esto no es un diagrama válido -->
 ```

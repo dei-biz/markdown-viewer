@@ -235,6 +235,48 @@
     return mermaidReady;
   }
 
+  // --- Reintento para «;» en diagramas de secuencia ---
+  // En Mermaid «;» separa instrucciones, así que `A->>B: x; y` falla porque
+  // trata «y» como otra instrucción. Solo si el diagrama original falla, se
+  // reintenta escapando como #59; los «;» del texto de mensajes y notas, salvo
+  // cuando lo que sigue parece otra instrucción (`B->>A: …`, `end`, `Note`…).
+  const SEQ_ARROW = String.raw`(?:<<)?-{1,2}(?:>>|>|x|\)|\|[\\/]|[\\/]{2})`;
+  const SEQ_MESSAGE = new RegExp(String.raw`^(\s*[^:;\n%]*?${SEQ_ARROW}[+-]?[^:;\n]*?:)(.*)$`);
+  const SEQ_NOTE = /^(\s*note\s+(?:left of|right of|over)\s+[^:;\n]+:)(.*)$/i;
+  const SEQ_STATEMENT = new RegExp(
+    String.raw`^\s*(?:(?:note|end|loop|alt|else|opt|par|and|rect|critical|option|break|activate|deactivate|participant|actor|autonumber|box|create|destroy|links?|properties|details)\b|[^:;\n]*?${SEQ_ARROW})`,
+    'i'
+  );
+
+  function isSequenceDiagram(src) {
+    const body = src.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\s*\r?\n/, ''); // front matter de Mermaid
+    const first = body.split(/\r?\n/).find((l) => l.trim() && !l.trim().startsWith('%%'));
+    return !!first && /^\s*sequenceDiagram\b/.test(first);
+  }
+
+  function escapeStatementSemicolons(stmt) {
+    const m = SEQ_MESSAGE.exec(stmt) || SEQ_NOTE.exec(stmt);
+    if (!m) return stmt;
+    const parts = m[2].split(';');
+    let text = parts[0];
+    for (let i = 1; i < parts.length; i++) {
+      const rest = parts.slice(i).join(';');
+      if (!rest.trim() || SEQ_STATEMENT.test(rest)) {
+        return m[1] + text + ';' + escapeStatementSemicolons(rest);
+      }
+      text += '#59;' + parts[i];
+    }
+    return m[1] + text;
+  }
+
+  function fixSequenceSemicolons(src) {
+    if (!isSequenceDiagram(src) || !src.includes(';')) return src;
+    return src
+      .split('\n')
+      .map((line) => (line.trim().startsWith('%%') ? line : escapeStatementSemicolons(line)))
+      .join('\n');
+  }
+
   function showMermaidError(block, err) {
     const msg = String((err && (err.message || err.str)) || err).trim();
     block.fig.dataset.state = 'error';
@@ -258,16 +300,49 @@
     m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
     for (const b of blocks) {
       if (gen !== mermaidGen) return; // cambió el tema a mitad: hay otro render en curso
-      const id = `mdv-mermaid-${++mermaidSeq}`;
+      let svg = null;
+      let fixed = false;
+      let error = null;
       try {
-        const { svg } = await m.render(id, b.source);
-        if (gen !== mermaidGen) return;
-        b.fig.innerHTML = svg;
-        b.fig.dataset.state = 'done';
+        svg = await tryRender(m, b.source);
       } catch (err) {
-        document.getElementById(`d${id}`)?.remove(); // restos que deja Mermaid al fallar
-        if (gen === mermaidGen) showMermaidError(b, err);
+        error = err;
+        const alt = fixSequenceSemicolons(b.source);
+        if (alt !== b.source) {
+          try {
+            svg = await tryRender(m, alt);
+            fixed = true;
+          } catch (_) { /* se muestra el error original */ }
+        }
       }
+      if (gen !== mermaidGen) return;
+      if (!svg) {
+        showMermaidError(b, error);
+        continue;
+      }
+      b.fig.innerHTML = svg;
+      b.fig.dataset.state = 'done';
+      if (fixed) {
+        b.fig.append(
+          el('figcaption', {
+            class: 'mdv-mermaid-note',
+            title: String((error && error.message) || error),
+            text:
+              '⚠ Corregido automáticamente: se escaparon los «;» del texto de los mensajes. ' +
+              'Con Mermaid estándar (GitHub, VS Code…) este diagrama da error: escríbelos como #59; en el archivo.',
+          })
+        );
+      }
+    }
+  }
+
+  async function tryRender(m, source) {
+    const id = `mdv-mermaid-${++mermaidSeq}`;
+    try {
+      return (await m.render(id, source)).svg;
+    } catch (err) {
+      document.getElementById(`d${id}`)?.remove(); // restos que deja Mermaid al fallar
+      throw err;
     }
   }
 

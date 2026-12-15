@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Markdown Viewer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Renderiza archivos Markdown (.md) directamente en el navegador, con diagramas Mermaid, tabla de contenidos, resaltado de código y modo oscuro.",
   "icons": {
     "16": "icons/icon16.png",

@@ -9,6 +9,7 @@ Extensión de Chrome que renderiza archivos Markdown (`.md`, `.markdown`…) dir
 - Markdown estilo GitHub (GFM): tablas, listas de tareas, tachado, autolinks, HTML incrustado.
 - Resaltado de sintaxis para más de 30 lenguajes, con botón **Copiar** en cada bloque.
 - Diagramas **Mermaid** (bloques ```` ```mermaid ````): diagramas de flujo, secuencia, clases, Gantt, etc. Siguen el tema claro/oscuro y Mermaid solo se carga en los documentos que tienen diagramas.
+  - Si un diagrama de secuencia falla por un `;` en el texto de un mensaje o nota (Mermaid lo interpreta como separador), el visor reintenta escapándolo como `#59;` y lo muestra con un aviso, porque en GitHub o VS Code ese diagrama seguiría fallando. Los diagramas que ya funcionan no se tocan.
 - **Índice** lateral con la sección actual resaltada.
 - Tema **automático / claro / oscuro**.
 - Vista de **código fuente** con un clic.

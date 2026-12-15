@@ -488,6 +488,13 @@ html.mdv .mdv-mermaid-error {
   color: var(--hl-keyword);
 }
 
+html.mdv .mdv-mermaid-note {
+  margin-top: 12px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--hl-built);
+}
+
 html.mdv .mdv-content .mdv-mermaid pre {
   margin: 0;
 }
