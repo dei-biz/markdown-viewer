@@ -8,6 +8,7 @@ Extensión de Chrome que renderiza archivos Markdown (`.md`, `.markdown`…) dir
 
 - Markdown estilo GitHub (GFM): tablas, listas de tareas, tachado, autolinks, HTML incrustado.
 - Resaltado de sintaxis para más de 30 lenguajes, con botón **Copiar** en cada bloque.
+- Diagramas **Mermaid** (bloques ```` ```mermaid ````): diagramas de flujo, secuencia, clases, Gantt, etc. Siguen el tema claro/oscuro y Mermaid solo se carga en los documentos que tienen diagramas.
 - **Índice** lateral con la sección actual resaltada.
 - Tema **automático / claro / oscuro**.
 - Vista de **código fuente** con un clic.
@@ -68,9 +69,11 @@ Arrastra un `.md` a Chrome o abre su ruta (`file:///C:/ruta/al/archivo.md`). Par
 extension/
   manifest.json   Manifest V3
   content.js      Detección y render
+  background.js   Carga Mermaid bajo demanda
   viewer.css      Estilos (todo bajo html.mdv)
-  lib/            marked, DOMPurify, highlight.js (con sus licencias)
-test/sample.md    Documento de prueba con todos los elementos
+  lib/            marked, DOMPurify, highlight.js, Mermaid (con sus licencias)
+test/sample.md          Documento de prueba con todos los elementos
+test/build-harness.js   Genera test/harness.html para probar sin instalar la extensión
 ```
 
 Tras cambiar algo, pulsa recargar en `chrome://extensions` y refresca la pestaña del `.md`.
@@ -83,4 +86,4 @@ Tras cambiar algo, pulsa recargar en `chrome://extensions` y refresca la pestañ
 
 ## Licencia
 
-MIT. Incluye [marked](https://github.com/markedjs/marked) (MIT), [DOMPurify](https://github.com/cure53/DOMPurify) (Apache-2.0 / MPL-2.0) y [highlight.js](https://github.com/highlightjs/highlight.js) (BSD-3-Clause).
+MIT. Incluye [marked](https://github.com/markedjs/marked) (MIT), [DOMPurify](https://github.com/cure53/DOMPurify) (Apache-2.0 / MPL-2.0), [highlight.js](https://github.com/highlightjs/highlight.js) (BSD-3-Clause) y [Mermaid](https://github.com/mermaid-js/mermaid) (MIT).

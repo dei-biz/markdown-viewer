@@ -457,6 +457,41 @@ html.mdv .mdv-copy:focus-visible {
   opacity: 1;
 }
 
+/* Mermaid */
+
+html.mdv .mdv-content .mdv-mermaid {
+  margin: 0 0 16px;
+  padding: 16px;
+  overflow-x: auto;
+  text-align: center;
+  border: 1px solid var(--mdv-border-soft);
+  border-radius: 6px;
+}
+
+html.mdv .mdv-content .mdv-mermaid[data-state='loading'] {
+  font-size: 13px;
+  color: var(--mdv-fg-muted);
+}
+
+html.mdv .mdv-content .mdv-mermaid[data-state='error'] {
+  text-align: left;
+}
+
+html.mdv .mdv-content .mdv-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+html.mdv .mdv-mermaid-error {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--hl-keyword);
+}
+
+html.mdv .mdv-content .mdv-mermaid pre {
+  margin: 0;
+}
+
 /* Front matter */
 
 html.mdv .mdv-frontmatter {

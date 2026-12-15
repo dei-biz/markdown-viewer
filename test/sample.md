@@ -51,6 +51,30 @@ def fib(n: int) -> int:
 Bloque sin lenguaje
 ```
 
+## Mermaid
+
+```mermaid
+flowchart LR
+  A[Archivo .md] --> B{¿Texto plano?}
+  B -- Sí --> C[Renderizar]
+  B -- No --> D[No tocar]
+  C --> E[Mermaid bajo demanda]
+```
+
+```mermaid
+sequenceDiagram
+  participant U as Usuario
+  participant C as Chrome
+  participant E as Extensión
+  U->>C: Abre README.md
+  C->>E: content.js
+  E-->>U: Página renderizada
+```
+
+```mermaid
+esto no es un diagrama válido -->
+```
+
 ## Tablas
 
 | Característica | Soportada | Notas |

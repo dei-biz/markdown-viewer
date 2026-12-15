@@ -199,6 +199,78 @@
     ]);
   }
 
+  // ---------- Mermaid ----------
+
+  // Sustituye los bloques ```mermaid por contenedores; se dibujan más tarde.
+  function extractMermaidBlocks(article) {
+    return Array.from(article.querySelectorAll('pre > code.language-mermaid')).map((code) => {
+      const source = code.textContent;
+      const fig = el('figure', { class: 'mdv-mermaid', 'data-state': 'loading', text: 'Cargando diagrama…' });
+      code.parentElement.replaceWith(fig);
+      return { fig, source };
+    });
+  }
+
+  // No basta con `typeof mermaid`: un encabezado "# Mermaid" crea un elemento
+  // con id="mermaid", que el navegador expone como window.mermaid.
+  function getMermaid() {
+    const m = globalThis.mermaid;
+    return m && typeof m.render === 'function' ? m : null;
+  }
+
+  let mermaidReady = null;
+  function loadMermaid() {
+    if (!mermaidReady) {
+      mermaidReady = (async () => {
+        if (getMermaid()) return;
+        if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) {
+          throw new Error('Mermaid no está disponible');
+        }
+        const res = await chrome.runtime.sendMessage({ type: 'mdv:load-mermaid' });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'No se pudo cargar Mermaid');
+        if (!getMermaid()) throw new Error('Mermaid no se inicializó');
+      })();
+      mermaidReady.catch(() => { mermaidReady = null; });
+    }
+    return mermaidReady;
+  }
+
+  function showMermaidError(block, err) {
+    const msg = String((err && (err.message || err.str)) || err).trim();
+    block.fig.dataset.state = 'error';
+    block.fig.replaceChildren(
+      el('div', { class: 'mdv-mermaid-error', text: `Error en el diagrama Mermaid: ${msg}` }),
+      el('pre', {}, [el('code', { text: block.source })])
+    );
+  }
+
+  let mermaidSeq = 0;
+  let mermaidGen = 0;
+  async function renderMermaid(blocks, dark) {
+    const gen = ++mermaidGen;
+    try {
+      await loadMermaid();
+    } catch (err) {
+      if (gen === mermaidGen) blocks.forEach((b) => showMermaidError(b, err));
+      return;
+    }
+    const m = getMermaid();
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+    for (const b of blocks) {
+      if (gen !== mermaidGen) return; // cambió el tema a mitad: hay otro render en curso
+      const id = `mdv-mermaid-${++mermaidSeq}`;
+      try {
+        const { svg } = await m.render(id, b.source);
+        if (gen !== mermaidGen) return;
+        b.fig.innerHTML = svg;
+        b.fig.dataset.state = 'done';
+      } catch (err) {
+        document.getElementById(`d${id}`)?.remove(); // restos que deja Mermaid al fallar
+        if (gen === mermaidGen) showMermaidError(b, err);
+      }
+    }
+  }
+
   // ---------- Página ----------
 
   async function main() {
@@ -221,6 +293,7 @@
     }
 
     addHeadingIds(article);
+    const mermaidBlocks = extractMermaidBlocks(article);
     highlightCode(article);
     fixLinks(article);
 
@@ -267,8 +340,15 @@
 
     // Estado
     let state = { ...prefs, raw: false };
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const isDark = () => state.theme === 'dark' || (state.theme === 'auto' && darkQuery.matches);
+    let mermaidDark = null;
 
     function apply() {
+      if (mermaidBlocks.length && isDark() !== mermaidDark) {
+        mermaidDark = isDark();
+        renderMermaid(mermaidBlocks, mermaidDark);
+      }
       document.documentElement.dataset.mdvTheme = state.theme;
       btnTheme.textContent = `◐ ${themeLabels[state.theme]}`;
       document.body.classList.toggle('mdv-toc-hidden', !state.toc || !toc);
@@ -296,6 +376,7 @@
     btnWide.addEventListener('click', actions.wide);
     btnTheme.addEventListener('click', actions.theme);
     btnRaw.addEventListener('click', actions.raw);
+    darkQuery.addEventListener('change', apply);
 
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
